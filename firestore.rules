@@ -1,0 +1,156 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: userId (from Firebase Auth)
+    // Fields:
+    //   - uid: string (required) - User's unique ID
+    //   - displayName: string (optional) - User's name
+    //   - email: string (optional) - User's email
+    //   - xp: number (required) - Total experience points
+    //   - level: number (required) - Current fitness level
+    //   - streak: number (required) - Current daily streak
+    //   - lastWorkoutAt: string (optional) - ISO 8601 timestamp
+    //   - dailyGoal: number (optional) - Daily calorie goal
+    //
+    // Collection: users/{userId}/workouts
+    // Document ID: workoutId (auto-generated)
+    // Fields:
+    //   - userId: string (required) - Owner's ID
+    //   - levelName: string (required) - Name of the level
+    //   - exercise: string (required) - Type of exercise
+    //   - reps: number (required) - Count of repetitions
+    //   - calories: number (required) - Calories burned
+    //   - accuracy: number (required) - Accuracy percentage
+    //   - duration: number (required) - Session duration in seconds
+    //   - createdAt: string (required) - ISO 8601 timestamp
+    //
+    // Collection: users/{userId}/achievements
+    // Document ID: achievementId (auto-generated)
+    // Fields:
+    //   - userId: string (required) - Owner's ID
+    //   - badgeId: number (required) - Unique badge ID
+    //   - badgeName: string (required) - Name of the badge
+    //   - unlockedAt: string (required) - ISO 8601 timestamp
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "23eg105c57@anurag.edu.in" && request.auth.token.email_verified == true));
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data) {
+      return hasRequiredFields(['uid', 'xp', 'level', 'streak']) &&
+             hasOnlyAllowedFields(['uid', 'displayName', 'email', 'xp', 'level', 'streak', 'lastWorkoutAt', 'dailyGoal', 'role']) &&
+             data.uid == request.auth.uid &&
+             data.xp is number && data.xp >= 0 &&
+             data.level is number && data.level >= 1 &&
+             data.streak is number && data.streak >= 0 &&
+             (!('displayName' in data) || (data.displayName is string && data.displayName.size() < 100)) &&
+             (!('email' in data) || isValidEmail(data.email)) &&
+             (!('lastWorkoutAt' in data) || isValidDateString(data.lastWorkoutAt)) &&
+             (!('dailyGoal' in data) || (data.dailyGoal is number && data.dailyGoal >= 0));
+    }
+
+    function isValidWorkout(data, userId) {
+      return hasRequiredFields(['userId', 'levelName', 'exercise', 'reps', 'calories', 'accuracy', 'duration', 'createdAt']) &&
+             hasOnlyAllowedFields(['userId', 'levelName', 'exercise', 'reps', 'calories', 'accuracy', 'duration', 'createdAt']) &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.levelName is string && data.levelName.size() < 100 &&
+             data.exercise is string && data.exercise.size() < 50 &&
+             data.reps is number && data.reps >= 0 &&
+             data.calories is number && data.calories >= 0 &&
+             data.accuracy is number && data.accuracy >= 0 && data.accuracy <= 100 &&
+             data.duration is number && data.duration >= 0 &&
+             isValidDateString(data.createdAt);
+    }
+
+    function isValidAchievement(data, userId) {
+      return hasRequiredFields(['userId', 'badgeId', 'badgeName', 'unlockedAt']) &&
+             hasOnlyAllowedFields(['userId', 'badgeId', 'badgeName', 'unlockedAt']) &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.badgeId is number &&
+             data.badgeName is string && data.badgeName.size() < 100 &&
+             isValidDateString(data.unlockedAt);
+    }
+
+    // ===============================================================
+    // Match Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      // Users can only read their own profile (PII protection)
+      allow read: if isOwner(userId) || isAdmin();
+      
+      // Users can create their own profile with default role
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && 
+                      (!('role' in request.resource.data) || request.resource.data.role == 'user');
+      
+      // Users can update their own profile but cannot change their role unless admin
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) && 
+                      (request.resource.data.role == resource.data.role || isAdmin());
+
+      match /workouts/{workoutId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) && isValidWorkout(request.resource.data, userId);
+        allow update: if false; // Workouts are immutable history
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+
+      match /achievements/{achievementId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) && isValidAchievement(request.resource.data, userId);
+        allow update: if false; // Achievements are immutable
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+    }
+
+    // Default deny
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}

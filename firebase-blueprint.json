@@ -1,0 +1,62 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Stores user fitness data, XP, and preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Unique user ID from Firebase Auth." },
+        "displayName": { "type": "string", "description": "User's display name." },
+        "email": { "type": "string", "format": "email", "description": "User's email address." },
+        "xp": { "type": "integer", "description": "Total experience points earned." },
+        "level": { "type": "integer", "description": "Current fitness level." },
+        "streak": { "type": "integer", "description": "Current daily workout streak." },
+        "lastWorkoutAt": { "type": "string", "format": "date-time", "description": "Timestamp of the last workout." },
+        "dailyGoal": { "type": "integer", "description": "Daily calorie burn goal." }
+      },
+      "required": ["uid", "xp", "level", "streak"]
+    },
+    "WorkoutSession": {
+      "title": "Workout Session",
+      "description": "Records details of a completed workout session.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "ID of the user who performed the workout." },
+        "levelName": { "type": "string", "description": "Name of the level completed." },
+        "exercise": { "type": "string", "description": "Type of exercise performed." },
+        "reps": { "type": "integer", "description": "Number of repetitions completed." },
+        "calories": { "type": "number", "description": "Total calories burned." },
+        "accuracy": { "type": "number", "description": "Average accuracy score (0-100)." },
+        "duration": { "type": "integer", "description": "Duration of the session in seconds." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp when the session was recorded." }
+      },
+      "required": ["userId", "levelName", "exercise", "reps", "calories", "accuracy", "duration", "createdAt"]
+    },
+    "Achievement": {
+      "title": "Achievement",
+      "description": "Represents a badge or milestone unlocked by a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "ID of the user who earned the achievement." },
+        "badgeId": { "type": "integer", "description": "Unique ID of the badge." },
+        "badgeName": { "type": "string", "description": "Name of the badge." },
+        "unlockedAt": { "type": "string", "format": "date-time", "description": "Timestamp when the badge was unlocked." }
+      },
+      "required": ["userId", "badgeId", "badgeName", "unlockedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile document."
+    },
+    "/users/{userId}/workouts/{workoutId}": {
+      "schema": "WorkoutSession",
+      "description": "History of workout sessions for a user."
+    },
+    "/users/{userId}/achievements/{achievementId}": {
+      "schema": "Achievement",
+      "description": "Collection of achievements earned by a user."
+    }
+  }
+}

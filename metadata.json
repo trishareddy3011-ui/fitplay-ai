@@ -1,0 +1,5 @@
+{
+  "name": "FitPlay AI+",
+  "description": "Voice-driven gamified fitness intelligence system with AI pose detection and adaptive coaching.",
+  "requestFramePermissions": ["camera", "microphone"]
+}
