@@ -1,20 +1,31 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# 🎮💪 FitPlay AI
 
-# Run and deploy your AI Studio app
+### AI-Powered Gamified Fitness Platform
 
-This contains everything you need to run your app locally.
+FitPlay AI transforms traditional workouts into an engaging game-like experience using Artificial Intelligence and Computer Vision. The platform provides real-time posture detection, exercise guidance, and performance tracking while rewarding users with levels, XP, badges, and achievements to keep them motivated.
 
-View your app in AI Studio: https://ai.studio/apps/98e97079-28e4-44cb-a0cd-c78dbef4b141
+## 🚀 Features
 
-## Run Locally
+* 🤖 Real-time AI posture detection and correction
+* 🏋️ Guided workout sessions with exercise instructions
+* 🎮 Gamified progression system with levels and rewards
+* ⭐ XP points, achievements, and fitness streaks
+* 📊 Workout analytics and progress tracking
+* 🔥 Personalized fitness challenges and goals
+* 📱 Responsive and interactive user interface
 
-**Prerequisites:**  Node.js
+## 🧠 How It Works
 
+Users perform exercises in front of their device camera. The AI model analyzes body posture, detects incorrect movements, provides instant corrective feedback, and rewards successful exercise completion with experience points. As users progress, they unlock new levels, achievements, and workout challenges.
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## 🛠️ Tech Stack
+
+* Frontend: React.js, HTML, CSS, JavaScript
+* Backend: Spring Boot
+* Database: MySQL
+* AI & Computer Vision: MediaPipe, TensorFlow
+* Tools: Git, GitHub
+
+## 🎯 Impact
+
+FitPlay AI improves workout consistency and exercise accuracy by combining fitness, artificial intelligence, and gamification into a single interactive platform, making fitness more engaging and enjoyable for users.
